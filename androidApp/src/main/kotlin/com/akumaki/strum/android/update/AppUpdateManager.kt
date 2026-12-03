@@ -294,7 +294,7 @@ object AppUpdateManager {
                 }
                 if (RELEASES_URL.isBlank()) {
                     mutableReleases.value = emptyList()
-                    mutableState.value = AppUpdateState.UpToDate
+                    mutableState.value = AppUpdateState.UpToDate(System.currentTimeMillis())
                     return@withContext null
                 }
                 if (!crashRecovery) Settings.shared.lastUpdateCheckAttemptTimestamp = System.currentTimeMillis()

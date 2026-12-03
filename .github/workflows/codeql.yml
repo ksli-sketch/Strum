@@ -88,6 +88,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Eclipse Temurin JDK 25
+        id: java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -117,6 +118,7 @@ jobs:
       - name: Build Android Java and Kotlin sources for CodeQL
         run: |
           set -euo pipefail
+           "${{ steps.java.outputs.path }}/bin/java" -version 
           chmod +x ./gradlew
           ./gradlew :androidApp:compileDebugKotlin :androidApp:compileDebugJavaWithJavac \
             --no-daemon \
@@ -124,8 +126,10 @@ jobs:
             --no-build-cache \
             --max-workers=4 \
             -Pkotlin.caching.enabled=false \
-            -Dkotlin.compiler.execution.strategy=in-process \
+                        -Dkotlin.compiler.execution.strategy=in-process \
+            "-Dorg.gradle.java.home=${{ steps.java.outputs.path }}" \
             "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8"
+
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4

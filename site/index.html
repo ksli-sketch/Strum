@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0f1117">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none';">
+  <title>Strum — Open-Source Android Music Streaming Client</title>
+  <meta name="description" content="Download Strum for Android — open-source music streaming client built with Kotlin Multiplatform, featuring synchronized lyrics, offline downloads, native Opus decoding, and Listen Together.">
+  <link rel="canonical" href="https://ksli-sketch.github.io/Strum/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Strum">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Strum — Open-Source Android Music Streaming Client">
+  <meta property="og:description" content="Open-source Android music streaming client built with Kotlin Multiplatform, featuring synchronized lyrics, offline downloads, native Opus decoding, and Listen Together.">
+  <meta property="og:url" content="https://ksli-sketch.github.io/Strum/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Strum — Open-Source Android Music Streaming Client">
+  <meta name="twitter:description" content="Open-source Android music streaming client with synchronized lyrics, offline downloads, native Opus decoding, and Listen Together.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235b48e8'/%3E%3Cpath d='M25 44a6 6 0 1 1-4-5.65V22l22-5v21a6 6 0 1 1-4-5.65V22.5l-14 3.2V44z' fill='%23ffffff'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "Strum",
+      "operatingSystem": "Android 7.0+",
+      "applicationCategory": "MultimediaApplication",
+      "license": "https://github.com/ksli-sketch/Strum/blob/main/LICENSE",
+      "url": "https://ksli-sketch.github.io/Strum/",
+      "downloadUrl": "https://github.com/ksli-sketch/Strum/releases/latest/download/Strum.apk",
+      "author": {
+        "@type": "Organization",
+        "name": "Akumaki"
+      },
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f1117;
+      --surface: #181b24;
+      --border: #2a2f3e;
+      --border-strong: #636d87;
+      --text: #eef1f7;
+      --muted: #9aa3b5;
+      --accent: #5b48e8;
+      --accent-hover: #4c3ad6;
+      --link: #d7d2ff;
+      --focus: #c5beff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a {
+      color: var(--link);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    a:hover {
+      color: #ffffff;
+    }
+    a:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 3px;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 48px 20px 72px;
+    }
+    header {
+      text-align: center;
+      padding-bottom: 40px;
+      border-bottom: 1px solid var(--border);
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      background: rgba(91, 72, 232, 0.24);
+      color: var(--link);
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(2.1rem, 1.5rem + 3vw, 3.1rem);
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+    }
+    .subtitle {
+      max-width: 620px;
+      margin: 0 auto 28px;
+      color: var(--muted);
+      font-size: 1.08rem;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 13px 22px;
+      border-radius: 10px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border: 1px solid transparent;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      color: #ffffff;
+    }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+    }
+    .btn-secondary:hover {
+      border-color: var(--focus);
+      color: #ffffff;
+    }
+    .meta {
+      margin: 16px 0 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: 16px;
+      margin-top: 40px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 1.08rem;
+    }
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .install {
+      margin-top: 40px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+    }
+    .install h2 {
+      margin: 0 0 12px;
+      font-size: 1.2rem;
+    }
+    .install ol {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--muted);
+    }
+    .install li {
+      margin-bottom: 8px;
+    }
+    .install li:last-child {
+      margin-bottom: 0;
+    }
+    code {
+      background: #1f2433;
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 0.9em;
+      color: #e2e6ff;
+      overflow-wrap: anywhere;
+    }
+    footer {
+      margin-top: 48px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    @media (max-width: 480px) {
+      .btn {
+        width: 100%;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .btn { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="badge">Latest Release &middot; Android 7.0+ (API 24) &middot; GPL-3.0</span>
+      <h1>Strum</h1>
+      <p class="subtitle">
+        Open-source Android music streaming client built with Kotlin Multiplatform, featuring
+        synchronized lyrics, gapless playback, offline downloads, native Opus decoding, and Listen Together rooms.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/ksli-sketch/Strum/releases/latest/download/Strum.apk">
+          Download Android APK
+        </a>
+        <a class="btn btn-secondary" href="https://github.com/ksli-sketch/Strum/releases/latest/download/SHA256SUMS.txt">
+          SHA-256 Checksums
+        </a>
+        <a class="btn btn-secondary" href="https://github.com/ksli-sketch/Strum">
+          View Source on GitHub
+        </a>
+      </div>
+      <p class="meta">
+        Package ID: <code>com.akumaki.strum.music</code> &middot; Signed universal release APK (native Opus for <code>arm64-v8a</code> &amp; <code>armeabi-v7a</code>)
+      </p>
+    </header>
+
+    <main>
+      <section class="grid" aria-labelledby="features-heading">
+        <h2 id="features-heading" class="sr-only">Features</h2>
+        <article class="card">
+          <h3>Playback &amp; Lyrics</h3>
+          <p>Gapless playback with Media3 ExoPlayer, synchronized lyrics, audio effects, and an in-process native <code>libopus</code> decoder.</p>
+        </article>
+        <article class="card">
+          <h3>Offline &amp; Library</h3>
+          <p>Offline track downloads, local audio caching, playlist management, listening history, and full backup/restore.</p>
+        </article>
+        <article class="card">
+          <h3>Cast &amp; Multi-Device</h3>
+          <p>Chromecast, DLNA, local Device Connect, Listen Together rooms, plus Android Auto and Android TV support.</p>
+        </article>
+      </section>
+
+      <section class="install" aria-labelledby="install-heading">
+        <h2 id="install-heading">Installing on Android</h2>
+        <ol>
+          <li>Tap <strong>Download Android APK</strong> above to fetch the latest signed <code>Strum.apk</code>.</li>
+          <li>Open the downloaded file from your browser or Files app.</li>
+          <li>If prompted, allow your browser to <strong>Install unknown apps</strong>, then tap <strong>Install</strong>.</li>
+          <li>Optionally verify the file hash (for example, with <code>sha256sum Strum.apk</code>) against <a href="https://github.com/ksli-sketch/Strum/releases/latest/download/SHA256SUMS.txt"><code>SHA256SUMS.txt</code></a> from the latest GitHub Release.</li>
+        </ol>
+      </section>
+    </main>
+
+    <footer>
+      Strum by Akumaki &middot; Built and published via
+      <a href="https://github.com/ksli-sketch/Strum/actions">GitHub Actions</a> &middot;
+      <a href="https://github.com/ksli-sketch/Strum/releases">All Releases</a> &middot;
+      <a href="https://github.com/ksli-sketch/Strum/blob/main/LICENSE">GPL-3.0 License</a>
+    </footer>
+  </div>
+</body>
+</html>

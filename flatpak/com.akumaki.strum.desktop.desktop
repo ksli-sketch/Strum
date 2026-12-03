@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Strum
+Comment=Stream and manage your YouTube Music library
+Exec=com.akumaki.strum.desktop %u
+Icon=com.akumaki.strum.desktop
+Terminal=false
+Categories=AudioVideo;Player;Music;
+StartupWMClass=Strum
+Keywords=music;player;youtube;streaming;
+MimeType=x-scheme-handler/strum;x-scheme-handler/strum-auth;

@@ -1,0 +1,8 @@
+#include "../Configuration/Config.xcconfig"
+
+PRODUCT_NAME = StrumWidget
+PRODUCT_BUNDLE_IDENTIFIER = com.akumaki.strum.StrumApp.widget
+CODE_SIGN_ENTITLEMENTS = StrumWidget/StrumWidget.entitlements
+INFOPLIST_FILE = StrumWidget/Info.plist
+IPHONEOS_DEPLOYMENT_TARGET = 17.0
+SKIP_INSTALL = YES

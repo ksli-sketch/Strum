@@ -1,0 +1,50 @@
+cask "strum" do
+  arch arm: "arm64", intel: "x64"
+  os macos: "macos", linux: "linux"
+  url_end = on_system_conditional macos: "dmg", linux: "AppImage"
+
+  version "@VERSION@"
+  sha256 arm:          "@MACOS_ARM64_SHA256@",
+         intel:        "@MACOS_X64_SHA256@",
+         arm64_linux:  "@LINUX_ARM64_SHA256@",
+         x86_64_linux: "@LINUX_X64_SHA256@"
+
+  on_macos do
+    depends_on macos: :sequoia
+
+    app "Strum.app"
+
+    caveats <<~EOS
+      Strum is not signed or notarized. If macOS blocks the first launch, verify the
+      download, then use Open Anyway in System Settings > Privacy & Security:
+        https://support.apple.com/en-us/102445
+    EOS
+  end
+  on_linux do
+    app_image "strum-desktop-linux-#{arch}-#{version}.AppImage", target: "Strum.AppImage"
+  end
+
+  url "https://github.com/Akumaki/Strum/releases/download/v#{version}/strum-desktop-#{os}-#{arch}-#{version}.#{url_end}"
+  name "Strum"
+  desc "YouTube Music client"
+  homepage "https://github.com/Akumaki/Strum"
+
+  livecheck do
+    url :url
+    strategy :github_latest
+  end
+
+  # An absolute XDG_DATA_HOME replaces ~/.local/share for the WebView profile.
+  xdg_data_home = ENV.fetch("XDG_DATA_HOME", nil)
+  linux_webview = xdg_data_home&.start_with?("/") ? "#{xdg_data_home}/Strum" : "~/.local/share/Strum"
+
+  zap trash: [
+    "~/.cache/strum",
+    "~/.config/strum",
+    "~/.local/share/strum",
+    "~/.local/state/strum",
+    "~/Library/Application Support/Strum",
+    "~/Library/Saved Application State/com.akumaki.strum.desktop.savedState",
+    linux_webview,
+  ]
+end

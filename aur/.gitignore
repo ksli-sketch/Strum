@@ -1,0 +1,6 @@
+/build/
+/src/
+/pkg/
+/strum/
+/strum-kmp/
+/*.pkg.tar.zst

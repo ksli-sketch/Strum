@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Strum
+Comment=YouTube Music desktop client
+Exec=/usr/bin/strum %u
+Icon=strum
+Terminal=false
+StartupWMClass=Strum
+Categories=AudioVideo;Player;
+MimeType=x-scheme-handler/strum;x-scheme-handler/strum-auth;

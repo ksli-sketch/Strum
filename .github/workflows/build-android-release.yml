@@ -1,0 +1,181 @@
+name: Build and Release Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish signed APK to GitHub Releases
+        type: boolean
+        default: true
+      release_tag:
+        description: Release tag matching gradle.properties appVersion
+        type: string
+        default: v14.0.1
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    name: Build Signed Release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository and submodules
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+
+      - name: Read appVersion from gradle.properties
+        id: version
+        run: |
+          set -euo pipefail
+          app_version="$(awk -F= '$1=="appVersion"{print $2}' gradle.properties | tr -d '\r')"
+          test -n "$app_version" || { echo "appVersion not found in gradle.properties" >&2; exit 1; }
+          echo "app_version=$app_version" >> "$GITHUB_OUTPUT"
+          echo "Resolved appVersion: $app_version"
+
+      - name: Validate Compose resource escapes
+        run: python3 scripts/check_compose_resource_escapes.py
+
+      - name: Set up Eclipse Temurin JDK 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          check-latest: true
+
+      - name: Verify JDK 25 version
+        run: java -version
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK 37.2, NDK 30, and CMake 4.1.2
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | sort | tail -n 1)"
+          test -x "$sdkmanager" || { echo "sdkmanager not found under $ANDROID_HOME/cmdline-tools" >&2; exit 1; }
+          yes | "$sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$sdkmanager" --install \
+            "platform-tools" \
+            "build-tools;36.0.0" \
+            "platforms;android-35" \
+            "platforms;android-37.2" \
+            "ndk;30.0.16248370" \
+            "cmake;4.1.2"
+
+      - name: Decode and validate Android signing keystore
+        id: signing
+        env:
+          KEYSTORE_PATH: ${{ secrets.KEYSTORE_PATH }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_PATH" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "Release signing secrets (KEYSTORE_PATH, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD) are required." >&2
+            exit 1
+          fi
+
+          KEYSTORE_FILE="${RUNNER_TEMP}/release.keystore"
+          VALIDATION_STORE="${RUNNER_TEMP}/signing-validation.p12"
+          umask 077
+          printf '%s' "$KEYSTORE_PATH" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_FILE"
+          test -s "$KEYSTORE_FILE" || { echo "Decoded keystore file is empty." >&2; exit 1; }
+
+          rm -f "$VALIDATION_STORE"
+          keytool -importkeystore \
+            -srckeystore "$KEYSTORE_FILE" \
+            -srcstorepass "$KEYSTORE_PASSWORD" \
+            -srcalias "$KEY_ALIAS" \
+            -srckeypass "$KEY_PASSWORD" \
+            -destkeystore "$VALIDATION_STORE" \
+            -deststoretype PKCS12 \
+            -deststorepass strum-ci-validation \
+            -destkeypass strum-ci-validation \
+            -noprompt
+          rm -f "$VALIDATION_STORE"
+
+          echo "keystore_path=$KEYSTORE_FILE" >> "$GITHUB_OUTPUT"
+
+      - name: Assemble signed release APK
+        env:
+          KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+          SENTRY_IGNORE_ERRORS: 'true'
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew :androidApp:assembleRelease \
+            --no-daemon \
+            --no-configuration-cache \
+            --max-workers=4 \
+            -x :androidApp:lintVitalRelease \
+            "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8"
+
+      - name: Collect universal APK, R8 mapping, and checksums
+        env:
+          APP_VERSION: ${{ steps.version.outputs.app_version }}
+        run: |
+          set -euo pipefail
+          python3 scripts/collect_android_apks.py \
+            androidApp/build/outputs/apk/release dist "$APP_VERSION" release
+          cp androidApp/build/outputs/mapping/release/mapping.txt dist/Strum-KMP-mapping.txt
+          (
+            cd dist
+            sha256sum Strum.apk Strum-KMP-mapping.txt > SHA256SUMS.txt
+          )
+          cat dist/SHA256SUMS.txt
+
+      - name: Verify APK signature with apksigner
+        run: |
+          set -euo pipefail
+          apksigners=("$ANDROID_HOME"/build-tools/*/apksigner)
+          test -x "${apksigners[-1]}" || { echo "apksigner was not found" >&2; exit 1; }
+          "${apksigners[-1]}" verify --verbose --print-certs dist/Strum.apk
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: strum-android-release-${{ steps.version.outputs.app_version }}
+          path: |
+            dist/Strum.apk
+            dist/Strum-KMP-mapping.txt
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'push' || inputs.publish_release == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
+          APP_VERSION: ${{ steps.version.outputs.app_version }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/Strum.apk dist/Strum-KMP-mapping.txt dist/SHA256SUMS.txt --clobber
+          else
+            gh release create "$TAG" \
+              dist/Strum.apk \
+              dist/Strum-KMP-mapping.txt \
+              dist/SHA256SUMS.txt \
+              --target "${{ github.sha }}" \
+              --title "$APP_VERSION" \
+              --notes "Signed release build of Strum $APP_VERSION for Android (API 24+, universal APK with arm64-v8a and armeabi-v7a native Opus decoder)." \
+              --latest
+          fi
